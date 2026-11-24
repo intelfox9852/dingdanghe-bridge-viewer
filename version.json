@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-13",
-  "revision": "69512d5c7f2f",
+  "date": "2026-11-24",
+  "revision": "7a43227a1c2a",
   "sourceModelSHA256": "561029c510a452420ffa056fad2549d6c7ed5a25ab7da9def4ad2faf20548deb",
   "components": 11458,
   "modelRevision": "unchanged-20261110-with-external-ls3d",
@@ -28,8 +28,8 @@
       "sha256": "aaa760c21781c019cf0da25e69d9416311459dd6df089489aa416ebe5df06e75"
     },
     "index.html": {
-      "bytes": 8501,
-      "sha256": "e3e282fe81e021cdb52f100f3f326800b0cb598d101fb634936e0d9ce1b74b3b"
+      "bytes": 8511,
+      "sha256": "504b786e38f387ae4f0232fc28e1e0067ea6485e12ba913a76415e2ac1072fce"
     },
     "model_loader.js": {
       "bytes": 782,
@@ -2132,8 +2132,8 @@
       "sha256": "e0cb61e5ae995a09be0432c1f959fbc1ee09558440ff71d26af2b4d40305c6e6"
     },
     "section_3d.js": {
-      "bytes": 10014,
-      "sha256": "ccaf0be3fdda916bcc88b9dd6b21251c9efb1a9846620099ba8121199a7d26f5"
+      "bytes": 10267,
+      "sha256": "64e7d75d800a3c7752338d672fdfe0cca14b456eb05c11e44cce96fa7321b56c"
     },
     "terrain/测绘底图.png": {
       "bytes": 236843,
@@ -2204,8 +2204,8 @@
       "sha256": "eafead3154ec06093f3108bddceab360f048a6fcebd7c085d5aae0ab5404bd25"
     },
     "viewer.js": {
-      "bytes": 20056,
-      "sha256": "d8d0b297464d1f35eed44db8c8e8321f3a67a60928936c213c52bbacc7b45276"
+      "bytes": 20719,
+      "sha256": "0da9945f094aebfcc1477b5c073ad166805525222b372fe0b20fd2ca870aeb8e"
     },
     "一般构造核查报告.md": {
       "bytes": 10349,
@@ -2234,6 +2234,19 @@
     "齿板布置与锚固对应.json": {
       "bytes": 733709,
       "sha256": "3a49a801e445ef5e7f1744a11ca209c28f9ebdacd86d765e5633e0cbd43e1f50"
+    },
+    "keyboard_navigation.js": {
+      "bytes": 2173,
+      "sha256": "81f9b2b7b433a13db268b609be904dbfeaf639ea133f92dc690f12dc2d26f5ca"
     }
+  },
+  "keyboardNavigation": {
+    "movement": "WASD",
+    "vertical": "QE",
+    "accelerate": "Shift",
+    "scopes": [
+      "main",
+      "section3D"
+    ]
   }
 }
