@@ -1,0 +1,44 @@
+{
+  "title": "天地图·江苏 2021 历史影像",
+  "service": "https://jiangsu.tianditu.gov.cn/historyraster/rest/services/History/js_yxdt_2021/MapServer",
+  "level": 17,
+  "spatialReference": 4490,
+  "sourceResolutionDegrees": 1.0728836259701401e-05,
+  "bounds": [
+    -7200,
+    -6000,
+    7200,
+    6000
+  ],
+  "pixelSizeMeters": 1,
+  "width": 14400,
+  "height": 12000,
+  "center": [
+    119.18269804262025,
+    34.36056809124716
+  ],
+  "transform": "+proj=tmerc +lat_0=0 +lon_0=119.333333333333333 +k=1 +x_0=500000 +y_0=0 +ellps=GRS80 +units=m +no_defs",
+  "sourceTiles": 3468,
+  "tileSpan": [
+    108895,
+    20232,
+    108962,
+    20282
+  ],
+  "sha256": "3662a6256e18af7ec679550cb09ffc1b4456dac014092786607ad1149a8d66e3",
+  "tileSize": 1200,
+  "apron": 8,
+  "columns": 12,
+  "rows": 10,
+  "overviewFactor": 4,
+  "centreBounds": [
+    -1200,
+    -1200,
+    1200,
+    1200
+  ],
+  "centreKeys": [
+    "simulation",
+    "photo"
+  ]
+}

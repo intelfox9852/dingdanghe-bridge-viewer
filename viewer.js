@@ -1,11 +1,15 @@
+import {clipPhotoBanks} from './pilot/photo_banks.js?v=banks3';
+import {addSurroundings} from './pilot/scene_context.js?v=banks3';
+const inWholeSite=document.documentElement.classList.contains('wholeSite');
+const {setupGroundPilot}=await import(inWholeSite?'./pilot/whole_view.js?v=banks3':'./pilot/village_view.js?v=banks3');
 import {setupKeyboardNavigation} from './keyboard_navigation.js?v=wasd-20261124';
 import {loadModel} from './model_loader.js?v=875bada405be';
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {loadTerrain} from './terrain.js?v=875bada405be';
 import {setupCrossSections} from './cross_sections.js?v=875bada405be';
-import {setupSection3D} from './section_3d.js?v=7a43227a1c2a';
-const $=s=>document.getElementById(s),scene=new T.Scene();scene.background=new T.Color('#e7edf2');
+import {setupSection3D} from './section_3d.js?v=banks3';
+const $=s=>document.getElementById(s),scene=new T.Scene();scene.background=new T.Color(inWholeSite?'#172736':'#e7edf2');
 const startupAt=performance.now(),progress=text=>$('status').textContent=text;progress('正在初始化显示…');
 const camera=new T.PerspectiveCamera(40,innerWidth/innerHeight,.5,15000),renderer=new T.WebGPURenderer({antialias:true,logarithmicDepthBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
@@ -47,7 +51,7 @@ const mainList=model.meshes.filter(m=>m.cat==='主桥箱梁'||(/(39|40|41|42)号
 progress('正在读取测绘地形…');const terrain=await loadTerrain(scene,camera);const sections=setupCrossSections(model);const section3D=setupSection3D({model,sections});$('waterEffect').onchange=()=>terrain.setEffect($('waterEffect').value);$('waterOpacity').oninput=()=>{terrain.setOpacity(Number($('waterOpacity').value)/100);$('waterOpacityValue').textContent=$('waterOpacity').value+'%'};
 $('terrainMode').onchange=()=>terrain.setMode($('terrainMode').value);$('water').onchange=()=>terrain.setWater($('water').checked);$('survey').onchange=()=>terrain.setPoints($('survey').checked);$('site').onclick=()=>fit(terrain.bounds);
 let oblique={};
-function startOblique(){import('./oblique.js?v=69512d5c7f2f').then(({setupOblique})=>setupOblique({scene,camera,renderer,terrain})).then(layer=>{oblique=layer;if(window.bridge)window.bridge.oblique=layer;window.obliqueReady=true}).catch(e=>{console.error(e);$('status').textContent+=' · 实景暂未载入'})}
+function startOblique(){import('./oblique.js?v=69512d5c7f2f').then(({setupOblique})=>setupOblique({scene,camera,renderer,terrain})).then(layer=>{clipPhotoBanks(layer,terrain);oblique=layer;if(window.bridge)window.bridge.oblique=layer;window.obliqueReady=true}).catch(e=>{console.error(e);$('status').textContent+=' · 实景暂未载入'})}
 function setXray(enabled){xray=enabled;const opacity=Number($('opacity').value)/100;for(const [name,c] of cats){if(fadeCats.has(name)){const m=c.solid.material;m.transparent=xray;m.opacity=xray?opacity:1;m.depthWrite=!xray;m.side=xray?T.FrontSide:T.DoubleSide;m.needsUpdate=true;c.solid.renderOrder=xray?2:0}}$('xray').classList.toggle('active',xray);$('opacityRow').hidden=!xray;$('opacityValue').textContent=$('opacity').value+'%';setMode()}
 $('xray').onclick=()=>setXray(!xray);$('opacity').oninput=()=>setXray(true);
 $('all').onclick=()=>fit(allBounds);$('main').onclick=()=>fit(mainBounds);$('top').onclick=()=>{viewDir.set(0,1,.0001);fit(selected?unitBounds(units.get(selected.unit)):mainBounds)};$('side').onclick=()=>{viewDir.set(0,.05,1);fit(selected?unitBounds(units.get(selected.unit)):mainBounds)};
@@ -73,7 +77,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){cancelSelection();measuring=
 $('hide').onclick=()=>{const h=$('menu').hidden=!$('menu').hidden;$('hide').textContent=h?'显示菜单':'隐藏菜单'};
 const keyboardHelp=document.createElement('small');keyboardHelp.id='keyboardHelp';keyboardHelp.textContent='键盘：W/S 前后 · A/D 左右 · Q/E 升降 · Shift 加速（按住移动）';$('menu').querySelector('.buttons').after(keyboardHelp);
 const labelNodes=model.labels.map((l,i)=>{const el=document.createElement('span');el.className='label';el.textContent=l.name;$('labels').append(el);return {...l,el,p3:new T.Vector3(l.p[0],l.p[2],-l.p[1])}});
-let count=0;renderer.setAnimationLoop(()=>{navigation.update();if($('sectionDialog').open&&count>0)return;controls.update();oblique.tick?.();terrain.tick(performance.now()/1000);if((count++%3)===0){const wide=camera.position.distanceTo(controls.target)>600;for(let i=0;i<labelNodes.length;i++){const l=labelNodes[i],v=l.p3.clone().project(camera);const show=$('numbers').checked&&v.z<1&&v.z>-1&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&(!wide||i%4===0||i>=39);l.el.style.display=show?'block':'none';if(show){l.el.style.left=(v.x*.5+.5)*innerWidth+'px';l.el.style.top=(-v.y*.5+.5)*innerHeight+'px'}}}renderer.render(scene,camera)});
+let groundPilot=null;setupGroundPilot({scene,terrain,camera,controls,renderer,oblique:()=>oblique}).then(p=>{groundPilot=p;window.groundPilot=p});
+const surroundings=inWholeSite?addSurroundings({scene,terrain}):null;
+let count=0;renderer.setAnimationLoop(()=>{groundPilot?.update();navigation.update();if($('sectionDialog').open&&count>0)return;controls.update();oblique.tick?.();surroundings?.update();terrain.tick(performance.now()/1000);if((count++%3)===0){const wide=camera.position.distanceTo(controls.target)>600;for(let i=0;i<labelNodes.length;i++){const l=labelNodes[i],v=l.p3.clone().project(camera);const show=$('numbers').checked&&v.z<1&&v.z>-1&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&(!wide||i%4===0||i>=39);l.el.style.display=show?'block':'none';if(show){l.el.style.left=(v.x*.5+.5)*innerWidth+'px';l.el.style.top=(-v.y*.5+.5)*innerHeight+'px'}}}renderer.render(scene,camera)});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 fit(mainBounds);setMode();if(['prestress','approach-prestress'].includes(new URLSearchParams(location.search).get('view')))setXray(true);const backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL2';$('status').textContent=`${backend} · ${model.meshes.length}构件 · 主桥 ${model.meshes.filter(m=>['顶板束','腹板束','底板束'].includes(m.cat)).length}束 · 引桥 ${model.meshes.filter(m=>m.approachPrestress).length}束 · ${terrain.data.meta.observations}个高程控制点 · 高程原比例`;
 window.bridge={oblique,model,cats,units,hiddenUnits,get highlight(){return highlight},get highlightWire(){return highlightWire},camera,controls,renderer,terrain,sections,section3D,setXray,select,fit,unitBounds,mainBounds,allBounds,get selected(){return selected},get mode(){return mode},project(m){const p=unitBounds([m]).getCenter(new T.Vector3()).project(camera);return {x:(p.x*.5+.5)*innerWidth,y:(-.5*p.y+.5)*innerHeight}}};window.ready=true;window.startupTiming.ready_ms=performance.now()-startupAt;

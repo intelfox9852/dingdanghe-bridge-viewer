@@ -9,3 +9,8 @@ GitHub Pages 静态查看器：WebGPU 优先，保留 WebGL2 回退。12 联、4
 桥梁坐标和属性用无损压缩包，由Worker后台读取。模型用于浏览与深化，尺寸和图纸冲突详见工程依据。本仓库不含DWG原件、凭据、CAD缓存或完整实景数据集。Three.js及3d-tiles-renderer版权与许可保留在vendor目录。
 
 水域已从绿色陆地补面中排除，修正半透明水面的深浅分带及水下绿色长条。水位、岸线、测绘高程和实景原始几何保持。
+
+
+## 全域重建与河道裁剪
+
+右上角可在三维仿真和倾斜摄影间切换。打开 [主桥河道实景](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&scene=photo&view=channel) 可直接查看岸线。各实景层级共用 1.77 m 参考水面轮廓做显示裁剪，岸脚接边为可视化补面。网页保留原始实景几何和动态水面。外围采用[天地图·江苏 2021 年历史影像](https://jiangsu.tianditu.gov.cn/historyraster/rest/services/History/js_yxdt_2021/MapServer) L17 分块显示。仿真的地物、缺测带和岸坡仅供浏览。

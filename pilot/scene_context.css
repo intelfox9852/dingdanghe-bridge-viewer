@@ -1,0 +1,53 @@
+/* The rendering clear colour is shared with the Danjin Three.js scene. */
+html.wholeSite{background:#172736;color-scheme:dark}
+.wholeSite body{background:#172736;color:#e4eff5;--edge:#395367;--panel:#102231f5;--ink:#d2e2ec;--sea:#62e0cf;--button:#203749;--active:#126562}
+.wholeSite #menu{background:var(--panel);border:1px solid #426176a8;box-shadow:0 14px 40px #06141e55;scrollbar-color:#436178 #122634;scrollbar-width:thin}
+.wholeSite #menu small,.wholeSite #villageInfo{color:#a8c1d1}
+.wholeSite #menu h1{color:#fff;letter-spacing:.04em}
+.wholeSite #menu .rule{border-color:#344c60}
+.wholeSite #menu .tag{background:#1d464e;color:#88e7da}
+.wholeSite #menu a{color:#80d6f1}
+.wholeSite #menu label,.wholeSite #menu #villagePanel,.wholeSite #menu #info{color:var(--ink)}
+.wholeSite #menu #villagePanel .pick,.wholeSite #menu label:has(#groundPilotShow){background:#1c3445!important}
+.wholeSite #menu #villagePanel #villageInfo{border-color:#4bbbad}
+.wholeSite #menu #note{color:#dbc79b;background:#493e2b}
+.wholeSite #menu button,.wholeSite #menu select,.wholeSite #menu input[type=number],.wholeSite #hide,.wholeSite #sceneBar button{background:var(--button);border-color:var(--edge);color:var(--ink)}
+.wholeSite #menu button:hover,.wholeSite #sceneBar button:hover,.wholeSite #hide:hover{background:#2a485d;color:white}
+.wholeSite #menu button.active,.wholeSite #sceneBar button.active{color:#ecfffc;background:#146664;border-color:#48ae9f}
+.wholeSite #menu input{accent-color:#41c7b6}
+.wholeSite #status,.wholeSite .label{color:#e1f2f9;background:#0d2132dd;border:1px solid #40586c}
+.wholeSite #status{max-width:calc(100vw - 370px);left:340px;bottom:17px;padding:6px 10px;font-size:11px}
+.wholeSite #menu[hidden]~#status{left:20px}
+.wholeSite #hide{background:var(--panel);height:44px;top:18px;right:18px;padding:0 13px;font-size:13px;border-radius:10px;box-shadow:0 5px 18px #07131e36}
+.wholeSite #sceneBar,.wholeSite #sceneBar .pair{display:flex;align-items:center;gap:4px}
+.wholeSite #sceneBar{position:absolute;right:108px;top:18px;background:var(--panel);border:1px solid var(--edge);padding:4px;z-index:5;border-radius:10px;box-shadow:0 5px 20px #06121c40}
+.wholeSite #sceneBar button{font-size:13px;font-weight:500;white-space:nowrap;height:34px;line-height:32px;padding:0 13px;flex:none!important;background:transparent;border:1px solid transparent}
+.wholeSite #sceneBar button:focus-visible,.wholeSite #menu button:focus-visible{outline:2px solid #9bfff4;outline-offset:1px}
+.wholeSite #sceneBar button[aria-busy=true]{position:relative;overflow:hidden}
+.wholeSite #sceneBar button[aria-busy=true]::after{content:"";position:absolute;left:0;bottom:0;width:50%;height:2px;background:#9bfff4;animation:sceneLoading 1s ease-in-out infinite alternate}
+@keyframes sceneLoading{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.wholeSite #sceneBar button[aria-busy=true]::after{animation:none;width:100%}}
+.wholeSite #sceneBar button:disabled{cursor:default;opacity:.55}
+.wholeSite #sceneBar #contextToggle{margin-left:3px;padding-left:11px}
+.wholeSite #contextToggle:before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;vertical-align:2px;border-radius:50%;background:#708596}
+.wholeSite #contextToggle[aria-pressed=true]:before{background:#5be6d0;box-shadow:0 0 7px #5be6d055}
+.wholeSite #imageryCredit{position:absolute;right:18px;bottom:17px;border-radius:5px;background:#102332ca;text-decoration:none;padding:4px 8px;font-size:11px;color:#d1e4ed}
+.wholeSite #imageryCredit[hidden]{display:none}
+.wholeSite dialog,.wholeSite #error{color-scheme:light;color:#21394c}
+@media(max-width:880px){
+ .wholeSite #menu{top:70px;left:10px;max-height:calc(100vh - 115px)}
+ .wholeSite #status{left:10px;bottom:6px;max-width:calc(100vw - 195px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .wholeSite #imageryCredit{bottom:6px;right:8px}
+ .wholeSite #sceneBar{top:10px;right:95px}
+ .wholeSite #hide{top:10px;right:9px}
+}
+@media(max-width:520px){
+ .wholeSite #sceneBar{left:6px;right:auto;top:7px;padding:3px;gap:0}
+ .wholeSite #sceneBar .pair{gap:0}
+ .wholeSite #sceneBar button,.wholeSite #sceneBar #contextToggle{font-size:clamp(10px,3vw,12px);padding:0 6px;margin-left:0;height:32px;line-height:30px}
+ .wholeSite #contextToggle:before{width:5px;height:5px;margin-right:4px}
+ .wholeSite #hide{top:7px;right:6px;padding:0 8px;height:40px;font-size:11px}
+ .wholeSite #menu{top:56px;left:6px}
+ .wholeSite #imageryCredit{font-size:10px}
+}
+@media(max-width:330px){.wholeSite #sceneBar button,.wholeSite #sceneBar #contextToggle{padding:0 3px}}
