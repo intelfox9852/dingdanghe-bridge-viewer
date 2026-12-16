@@ -1,7 +1,8 @@
 import {clipPhotoBanks} from './pilot/photo_banks.js?v=banks3';
 import {addSurroundings} from './pilot/scene_context.js?v=banks3';
 const inWholeSite=document.documentElement.classList.contains('wholeSite');
-const {setupGroundPilot}=await import(inWholeSite?'./pilot/whole_view.js?v=banks3':'./pilot/village_view.js?v=banks3');
+const dayModule=inWholeSite?await import('./pilot/daylight.js?v=house1'):null;
+const {setupGroundPilot}=await import(inWholeSite?'./pilot/whole_view.js?v=house1':'./pilot/village_view.js?v=banks3');
 import {setupKeyboardNavigation} from './keyboard_navigation.js?v=wasd-20261124';
 import {loadModel} from './model_loader.js?v=875bada405be';
 import * as T from 'three';
@@ -79,7 +80,8 @@ const keyboardHelp=document.createElement('small');keyboardHelp.id='keyboardHelp
 const labelNodes=model.labels.map((l,i)=>{const el=document.createElement('span');el.className='label';el.textContent=l.name;$('labels').append(el);return {...l,el,p3:new T.Vector3(l.p[0],l.p[2],-l.p[1])}});
 let groundPilot=null;setupGroundPilot({scene,terrain,camera,controls,renderer,oblique:()=>oblique}).then(p=>{groundPilot=p;window.groundPilot=p});
 const surroundings=inWholeSite?addSurroundings({scene,terrain}):null;
-let count=0;renderer.setAnimationLoop(()=>{groundPilot?.update();navigation.update();if($('sectionDialog').open&&count>0)return;controls.update();oblique.tick?.();surroundings?.update();terrain.tick(performance.now()/1000);if((count++%3)===0){const wide=camera.position.distanceTo(controls.target)>600;for(let i=0;i<labelNodes.length;i++){const l=labelNodes[i],v=l.p3.clone().project(camera);const show=$('numbers').checked&&v.z<1&&v.z>-1&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&(!wide||i%4===0||i>=39);l.el.style.display=show?'block':'none';if(show){l.el.style.left=(v.x*.5+.5)*innerWidth+'px';l.el.style.top=(-v.y*.5+.5)*innerHeight+'px'}}}renderer.render(scene,camera)});
+const daylight=inWholeSite?dayModule.setupDaylight({scene,renderer,camera,controls,cats,light,terrain}):null;
+let count=0;renderer.setAnimationLoop(()=>{groundPilot?.update();navigation.update();if($('sectionDialog').open&&count>0)return;controls.update();oblique.tick?.();surroundings?.update();daylight?.update(performance.now());terrain.tick(performance.now()/1000);if((count++%3)===0){const wide=camera.position.distanceTo(controls.target)>600;for(let i=0;i<labelNodes.length;i++){const l=labelNodes[i],v=l.p3.clone().project(camera);const show=$('numbers').checked&&v.z<1&&v.z>-1&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&(!wide||i%4===0||i>=39);l.el.style.display=show?'block':'none';if(show){l.el.style.left=(v.x*.5+.5)*innerWidth+'px';l.el.style.top=(-v.y*.5+.5)*innerHeight+'px'}}}renderer.render(scene,camera)});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 fit(mainBounds);setMode();if(['prestress','approach-prestress'].includes(new URLSearchParams(location.search).get('view')))setXray(true);const backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL2';$('status').textContent=`${backend} · ${model.meshes.length}构件 · 主桥 ${model.meshes.filter(m=>['顶板束','腹板束','底板束'].includes(m.cat)).length}束 · 引桥 ${model.meshes.filter(m=>m.approachPrestress).length}束 · ${terrain.data.meta.observations}个高程控制点 · 高程原比例`;
 window.bridge={oblique,model,cats,units,hiddenUnits,get highlight(){return highlight},get highlightWire(){return highlightWire},camera,controls,renderer,terrain,sections,section3D,setXray,select,fit,unitBounds,mainBounds,allBounds,get selected(){return selected},get mode(){return mode},project(m){const p=unitBounds([m]).getCenter(new T.Vector3()).project(camera);return {x:(p.x*.5+.5)*innerWidth,y:(-.5*p.y+.5)*innerHeight}}};window.ready=true;window.startupTiming.ready_ms=performance.now()-startupAt;

@@ -1,3 +1,5 @@
+import {plant} from './greenery.js?v=day1';
+import {finishSites} from './building_finish.js?v=house1';
 import * as T from 'three';
 import { float, texture, uniform, mix, min, vec3 } from 'three/tsl';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -5,6 +7,15 @@ import {setupGroundPilot as setupSource} from './pilot_view.js?v=banks1';
 const $=id=>document.getElementById(id);
 const next=new URLSearchParams(location.search).get('view')||'whole';
 const presets={
+ slope:[[-777,5.65,5],[-61,33,64]],
+ eastbank:[[778,5.65,57],[64,34,-63]],
+ facade:[[-191.4,7.3,120],[-12,5.6,23.4]],
+ vista:[[468,13.5,57],[131,25,74]],
+ drive:[[-667,11.45,6.25],[-46,.51,.21]],
+ approach:[[-762,8.1,9.5],[-42,1.92,.48]],
+ factory:[[-116,8,267],[-42,23,21]],
+ bank:[[484,4,-58],[11,3.8,39]],
+ stream:[[516,7,40],[11,-1,132]],
  infill:[[10,4,-239],[-68,198,136]],
  region:[[0,3,0],[565,2570,1860]],
  whole:[[0,4,0],[240,945,1160]],
@@ -32,14 +43,14 @@ export async function setupGroundPilot(settings){
  '<div class="pair"><button id="showVillage" style="flex:1.7">全域三维仿真重建</button><button id="showSource">倾斜摄影</button></div>'+
  '<div id="villageOptions"><div class="pick">'+[['house','房屋与棚体'],['field','农田'],['road','道路与院坪'],['tree','树木与灌木']].map(([id,name])=>'<label><input type="checkbox" id="v-'+id+'" checked>'+name+'</label>').join('')+
  '<label><input type="checkbox" id="v-pond" checked>沟渠与池塘</label><label><input type="checkbox" id="v-shade" checked>烘焙阴影</label></div></div>'+
- '<div class="buttons">'+Object.entries({whole:'全域鸟瞰',belt:'沿线村庄',river:'主桥河道',west:'西侧农田',east:'东侧农田',village:'村庄近景',south:'南侧院落',north:'北侧民居',orchards:'堤岸林带',homes:'连排民房',field:'田间道路',corridor:'顺桥远眺',infill:'补建农田',region:'卫片全景'}).map(([k,n])=>'<button data-view="'+k+'">'+n+'</button>').join('')+'</div>'+
- '<div id="villageInfo" role="status">切换图层可在同一视角比较实景。</div><small>建筑和田界按影像判读，缺测区参考卫片补建。高度、立面、作物和植被为估算。</small>';
+ '<div class="buttons" id="wholeViews">'+Object.entries({whole:'全域鸟瞰',vista:'斜望主桥',approach:'路基护栏',slope:'西端边坡',eastbank:'东端边坡',facade:'民房立面',drive:'桥面行车',factory:'厂区近景',bank:'岸边植被',stream:'水上望桥',belt:'沿线村庄',river:'主桥河道',west:'西侧农田',east:'东侧农田',village:'村庄近景',south:'南侧院落',north:'北侧民居',orchards:'堤岸林带',homes:'连排民房',field:'田间道路',corridor:'顺桥远眺',infill:'补建农田',region:'卫片全景'}).map(([k,n])=>'<button data-view="'+k+'">'+n+'</button>').join('')+'</div>'+
+ '<div id="villageInfo" role="status">切换图层可在同一视角比较实景。</div><small>建筑和田界按影像判读，缺测区参考卫片补建。3,275 株乔木、道路附属设施及建筑细节为仿真示意。</small>';
  $('menu').querySelector('.rule').before(section);
  const root=new T.Group();root.name='叮当河 · 全域仿真';root.visible=false;scene.add(root);
  let active='village',loaded=false,loading=null,source;
  const parts={},loader=new GLTFLoader(), info=$('villageInfo'),flagHouse=uniform(1),flagTree=uniform(1),flagBridge=uniform(1);
- let picked=null;
- const hub={root,parts,get mode(){return active},get loaded(){return loaded},get picked(){return picked},locate,show};
+ let picked=null,updateCrowns=()=>{};const live=uniform(0);
+ const hub={root,parts,live,get mode(){return active},get loaded(){return loaded},get picked(){return picked},locate,show};
  window.village=hub;
  $('menu').querySelector('.tag').textContent='施工图参数模型 · 全域仿真预览';
  $('numbers').checked=false;
@@ -66,7 +77,7 @@ export async function setupGroundPilot(settings){
       }
       w=dist*(1+.14*covered)/new T.Vector3(...d).length();
       controls.target.addScaledVector(side,-covered*dist*angle*camera.aspect*.89);
-    }else if(menuWidth){
+    }else if(['slope','eastbank','facade','approach','drive','stream','bank','factory','vista'].includes(id)){w=1;}else if(menuWidth){
       const shift=id==='village'?15:id==='field'?8:Math.min(55,Math.max(5,Math.abs(d[2])*.145));
       controls.target.x-=Math.sign(d[2])*shift;
     }
@@ -94,14 +105,14 @@ export async function setupGroundPilot(settings){
    }
    for(const k of ['house','field','road','tree'])if(parts[k])parts[k].visible=$('v-'+k).checked;
    for(const obj of parts.site?.children||[])if(obj.name.startsWith('Site_Ditch'))obj.visible=$('v-pond').checked;
+   if(hub.buildings){
+     hub.buildings.visible=$('v-house').checked;
+     hub.buildings.getObjectByName('厂区硬化坪').visible=$('v-road').checked;
+   }
    flagBridge.value=Number($('v-shade').checked);
    flagHouse.value=Number($('v-house').checked&&$('v-shade').checked);
    flagTree.value=Number($('v-tree').checked&&$('v-shade').checked);
  }
- // Embedded trees share 18 masters. Draw detailed crowns near the eye, inexpensive
- // silhouettes at distance, using one instance buffer per master and one per distant type.
- const detailSets=[],farSets=new Map(),lastCamera=new T.Vector3(1e6,0,0);
- const lastLook=new T.Vector3(),look=new T.Vector3(),relative=new T.Vector3();
  // Compound crowns share one draw per distant habit. A stem and raised lobes
  // keep the silhouette and its contact with the shadow legible at oblique angles.
  function distantTree(kind,width,y,height){
@@ -130,69 +141,19 @@ export async function setupGroundPilot(settings){
    shape.dispose();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();return geo;
  }
- function packTrees(g){
-   g.updateMatrixWorld(true);
-   const groups=new Map();
-   g.traverse(o=>{if(o.isMesh){
-     const key=o.geometry.uuid;
-     if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o);
-   }});
-   const out=new T.Group(),small=innerWidth<800;
-   const palette=['#456a3b','#52723e','#4c764a','#436942','#567540','#3d6144'];
-   const mat=new T.MeshStandardMaterial({roughness:1,flatShading:true,vertexColors:true,side:T.DoubleSide});
-   for(const [kind,width,y,height] of [['shrub',.56,.48,.5],['poplar',.21,.59,.434],['broadleaf',.4,.61,.425]]){
-     const geom=distantTree(kind,width,y,height);
-     const far=new T.InstancedMesh(geom,mat,g.children.length);
-     far.name='Far_'+kind;far.frustumCulled=false;far.count=0;farSets.set(kind,far);out.add(far);
-   }
-   let index=0;
-   for(const list of groups.values()){
-     const first=list[0],mesh=new T.InstancedMesh(first.geometry,first.material,list.length);
-     mesh.name='Near_'+index;mesh.frustumCulled=false;out.add(mesh);
-     const kind=first.userData.kind,far=farSets.get(kind);
-     const tint=new T.Color(palette[index++%palette.length]);
-     detailSets.push({list,mesh,far,tint,range:small?230:485});
-   }
-   updateCrowns();return out;
- }
- function updateCrowns(){
-   camera.getWorldDirection(look);
-   if(lastCamera.distanceToSquared(camera.position)<16&&lastLook.dot(look)>.998)return;
-   lastCamera.copy(camera.position);lastLook.copy(look);
-   const priorities=[];
-   for(const {list,range} of detailSets)for(const obj of list){
-     const dst=relative.subVectors(obj.position,camera.position).length();
-     const projected=obj.scale.y*innerHeight/Math.max(1,dst);
-     const forward=relative.dot(look)/Math.max(1,dst);
-     obj.detailPriority=(dst<range&&forward>.45&&projected>6)?projected*forward:0;
-     if(obj.detailPriority>0)priorities.push(obj);
-   }
-   const detailed=new Set(priorities.sort((a,b)=>b.detailPriority-a.detailPriority).slice(0,innerWidth<800?205:540));
-   for(const f of farSets.values())f.count=0;
-   for(const {list,mesh,far,tint} of detailSets){
-     mesh.count=0;
-     for(const obj of list){
-       if(detailed.has(obj))mesh.setMatrixAt(mesh.count++,obj.matrixWorld);
-       else{far.setColorAt(far.count,tint);far.setMatrixAt(far.count++,obj.matrixWorld)}
-     }
-     mesh.instanceMatrix.needsUpdate=true;mesh.visible=mesh.count>0;
-   }
-   for(const f of farSets.values()){
-     f.instanceMatrix.needsUpdate=true;if(f.instanceColor)f.instanceColor.needsUpdate=true;f.visible=f.count>0;
-   }
- }
  async function load(){
    const masks=await new T.TextureLoader().loadAsync('./pilot/whole-light.png?rev=3');
    masks.flipY=false;masks.anisotropy=4;
    const oc=texture(masks);
    const lit=min(min(mix(float(1),oc.r,flagHouse),mix(float(1),oc.g,flagTree)),mix(float(1),oc.b,flagBridge));
-   const gain=lit.div(min(min(oc.r,oc.g),oc.b).max(.25));
-   const staged=await Promise.all(['site','field','road','house','tree'].map(async key=>{
+   const gain=mix(lit,float(1),live).div(min(min(oc.r,oc.g),oc.b).max(.25));
+   const planting=fetch('./pilot/landscape.json?v=house1').then(r=>r.json())
+   const staged=await Promise.all(['site','field','road','house'].map(async key=>{
      let g=(await loader.loadAsync('./pilot/whole-'+key+'.glb?rev=3')).scene;
-     if(key==='tree')g=packTrees(g);
+
      const cache=new Map();
      g.traverse(o=>{if(!o.isMesh)return;
-       const mat=o.material;
+       o.receiveShadow=true;const mat=o.material;
        if(mat.map&&key!=='house'){
           if(!cache.has(mat)){
             mat.map.anisotropy=4;
@@ -207,6 +168,19 @@ export async function setupGroundPilot(settings){
      });return [key,g];
    }));
    for(const [key,g] of staged){parts[key]=g;root.add(g)}
+   const data=await planting,plants=plant(data,camera,distantTree);
+   // Reduce only the raised crop ridges at the road edge. The survey mesh is unchanged.
+   for(const [name,patch] of Object.entries(data.cropEnds||{})){
+     const geo=parts.field.getObjectByName(name)?.geometry,p=geo?.attributes.position;
+     if(!p||p.count!==patch.count)continue;
+     for(let j=0;j<patch.vertices.length;j+=2)p.setY(patch.vertices[j],patch.vertices[j+1]);
+     p.needsUpdate=true;geo.computeVertexNormals();
+   }
+   parts.tree=plants.out;root.add(parts.tree);updateCrowns=plants.update;
+   const buildings=finishSites(parts,data,gain);root.add(buildings);hub.buildings=buildings;
+   buildings.updateFacades(camera);
+   $('v-tree').parentElement.lastChild.textContent='乔木与草灌';
+   $('v-tree').parentElement.title=data.trees.length.toLocaleString('zh-CN')+' 株乔木，另含低灌木、草丛和岸边植物';
    loaded=true;sync();if(active==='village')info.textContent=def;
  }
  function setPhoto(){
@@ -270,12 +244,23 @@ export async function setupGroundPilot(settings){
  syncVisibility();
  let hooked=false;
  const enclosed=['顶板束','腹板束','底板束','引桥钢束','引桥正弯矩束','引桥负弯矩束'];
+ // The orbit radius can be short even when the camera is far outside the bridge.
+ // Keep internal steel visible within the beam envelope and whenever a layer opens it up.
+ let deckBoxes
+ function nearBeam(b){
+    deckBoxes??=b.cats.get('桥面铺装').list.map(m=>{
+       const box=b.unitBounds([m]).expandByScalar(.38)
+       box.min.y-=7.5
+       return box
+    })
+    return deckBoxes.some(box=>box.containsPoint(camera.position))
+ }
  function skipEnclosedSteel(){
    const b=window.bridge;if(!b)return;
    // Keep the engineering object model and checkbox states intact. Suppress internal tubes
-   // only while both decks are completely opaque, intact and distant.
+   // only outside completely opaque, intact decks.
    const solid=b.mode!=='wire',occluded=(root.visible||active==='photo'&&terrain.mode==='3d')&&solid&&b.hiddenUnits.size===0&&
-     !$('xray').classList.contains('active')&&camera.position.distanceTo(controls.target)>90&&
+     !$('xray').classList.contains('active')&&(camera.position.distanceTo(controls.target)>90||!nearBeam(b))&&
      ['主桥箱梁','引桥箱梁','调平层','桥面铺装','引桥湿接头'].every(k=>b.cats.get(k)?.solid.visible);
    for(const key of enclosed){
      const c=b.cats.get(key);
@@ -297,6 +282,7 @@ export async function setupGroundPilot(settings){
    }
    syncVisibility();
    if(root.visible&&parts.tree?.visible)updateCrowns();
+   if(root.visible&&hub.buildings?.visible)hub.buildings.updateFacades(camera);
    if(root.visible){
       const near=Math.max(.05,camera.position.distanceTo(controls.target)/1500);
       if(Math.abs(camera.near-near)>near*.15){camera.near=near;camera.updateProjectionMatrix()}

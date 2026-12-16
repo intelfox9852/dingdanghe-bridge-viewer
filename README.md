@@ -14,3 +14,9 @@ GitHub Pages 静态查看器：WebGPU 优先，保留 WebGL2 回退。12 联、4
 ## 全域重建与河道裁剪
 
 右上角可在三维仿真和倾斜摄影间切换。打开 [主桥河道实景](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&scene=photo&view=channel) 可直接查看岸线。各实景层级共用 1.77 m 参考水面轮廓做显示裁剪，岸脚接边为可视化补面。网页保留原始实景几何和动态水面。外围采用[天地图·江苏 2021 年历史影像](https://jiangsu.tianditu.gov.cn/historyraster/rest/services/History/js_yxdt_2021/MapServer) L17 分块显示。仿真的地物、缺测带和岸坡仅供浏览。
+
+## 路基边坡与民房近景
+
+[西端边坡](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&view=slope) · [东端边坡](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&view=eastbank) · [民房立面](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&view=facade)
+
+全域三维仿真模式显示草皮边坡、路侧护栏、分枝树木和民房近景。可拖动模拟日照，在同一视角切换到倾斜摄影。坡面植被、建筑细节和光照为仿真示意，工程构件及测绘地形保持原有数据。
