@@ -7,6 +7,7 @@ import {setupGroundPilot as setupSource} from './pilot_view.js?v=banks1';
 const $=id=>document.getElementById(id);
 const next=new URLSearchParams(location.search).get('view')||'whole';
 const presets={
+ horizon:[[474.4,79.3,154.96],[105.6,18.7,29.04]],
  slope:[[-777,5.65,5],[-61,33,64]],
  eastbank:[[778,5.65,57],[64,34,-63]],
  facade:[[-191.4,7.3,120],[-12,5.6,23.4]],
@@ -43,7 +44,7 @@ export async function setupGroundPilot(settings){
  '<div class="pair"><button id="showVillage" style="flex:1.7">全域三维仿真重建</button><button id="showSource">倾斜摄影</button></div>'+
  '<div id="villageOptions"><div class="pick">'+[['house','房屋与棚体'],['field','农田'],['road','道路与院坪'],['tree','树木与灌木']].map(([id,name])=>'<label><input type="checkbox" id="v-'+id+'" checked>'+name+'</label>').join('')+
  '<label><input type="checkbox" id="v-pond" checked>沟渠与池塘</label><label><input type="checkbox" id="v-shade" checked>烘焙阴影</label></div></div>'+
- '<div class="buttons" id="wholeViews">'+Object.entries({whole:'全域鸟瞰',vista:'斜望主桥',approach:'路基护栏',slope:'西端边坡',eastbank:'东端边坡',facade:'民房立面',drive:'桥面行车',factory:'厂区近景',bank:'岸边植被',stream:'水上望桥',belt:'沿线村庄',river:'主桥河道',west:'西侧农田',east:'东侧农田',village:'村庄近景',south:'南侧院落',north:'北侧民居',orchards:'堤岸林带',homes:'连排民房',field:'田间道路',corridor:'顺桥远眺',infill:'补建农田',region:'卫片全景'}).map(([k,n])=>'<button data-view="'+k+'">'+n+'</button>').join('')+'</div>'+
+ '<div class="buttons" id="wholeViews">'+Object.entries({whole:'全域鸟瞰',vista:'斜望主桥',approach:'路基护栏',slope:'西端边坡',eastbank:'东端边坡',facade:'民房立面',drive:'桥面行车',factory:'厂区近景',bank:'岸边植被',stream:'水上望桥',belt:'沿线村庄',river:'主桥河道',west:'西侧农田',east:'东侧农田',village:'村庄近景',south:'南侧院落',north:'北侧民居',orchards:'堤岸林带',homes:'连排民房',field:'田间道路',corridor:'顺桥远眺',horizon:'低空顺桥',infill:'补建农田',region:'卫片全景'}).map(([k,n])=>'<button data-view="'+k+'">'+n+'</button>').join('')+'</div>'+
  '<div id="villageInfo" role="status">切换图层可在同一视角比较实景。</div><small>建筑和田界按影像判读，缺测区参考卫片补建。3,275 株乔木、道路附属设施及建筑细节为仿真示意。</small>';
  $('menu').querySelector('.rule').before(section);
  const root=new T.Group();root.name='叮当河 · 全域仿真';root.visible=false;scene.add(root);
@@ -77,7 +78,7 @@ export async function setupGroundPilot(settings){
       }
       w=dist*(1+.14*covered)/new T.Vector3(...d).length();
       controls.target.addScaledVector(side,-covered*dist*angle*camera.aspect*.89);
-    }else if(['slope','eastbank','facade','approach','drive','stream','bank','factory','vista'].includes(id)){w=1;}else if(menuWidth){
+    }else if(['slope','eastbank','facade','approach','drive','stream','bank','factory','vista','horizon'].includes(id)){w=1;}else if(menuWidth){
       const shift=id==='village'?15:id==='field'?8:Math.min(55,Math.max(5,Math.abs(d[2])*.145));
       controls.target.x-=Math.sign(d[2])*shift;
     }
@@ -202,7 +203,7 @@ export async function setupGroundPilot(settings){
       info.textContent=loaded?def:'正在读取全域地形、民居、路网和植被…';
       if(unavailable)info.textContent='倾斜摄影暂不可用，已切回全域三维仿真重建。';
       loading??=load().catch(e=>{loading=null;console.error(e);if(active==='village'){show('survey');info.textContent='仿真模型加载失败，可点“全域三维仿真重建”重试。'}});
-    }else info.textContent=mode==='photo'?'当前显示倾斜摄影，缺测区以仿真地表衔接。可在上方切回相同视角。':mode==='ground'?'仅查看测绘地形试件。':'当前显示测绘地形。';
+    }else info.textContent=mode==='photo'?'桥梁沿用仿真材质和模拟日照，周边保留实景纹理。可在上方切回相同视角。':mode==='ground'?'仅查看测绘地形试件。':'当前显示测绘地形。';
  }
  $('showSource').onclick=()=>show('photo');
  $('showVillage').onclick=()=>{show('village')};
@@ -283,7 +284,7 @@ export async function setupGroundPilot(settings){
    syncVisibility();
    if(root.visible&&parts.tree?.visible)updateCrowns();
    if(root.visible&&hub.buildings?.visible)hub.buildings.updateFacades(camera);
-   if(root.visible){
+   if(terrain.mode==='3d'&&(active==='village'||active==='photo')){
       const near=Math.max(.05,camera.position.distanceTo(controls.target)/1500);
       if(Math.abs(camera.near-near)>near*.15){camera.near=near;camera.updateProjectionMatrix()}
    }

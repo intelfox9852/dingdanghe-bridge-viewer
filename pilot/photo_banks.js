@@ -1,5 +1,17 @@
 import * as T from 'three';
-import {positionWorld,texture,vec2} from 'three/tsl';
+import {diffuseColor,mix,positionWorld,texture,vec2,vec3} from 'three/tsl';
+
+// Photography already contains its original illumination. Receive only the
+// bridge's directional shadow, leaving sunlit pixels and texture alpha intact.
+class PhotoLighting extends T.LightingModel {
+  direct({lightNode}){
+    if(lightNode.shadowNode)this.shade=lightNode.shadowNode;
+  }
+  finish({context}){
+    const rgb=diffuseColor.rgb;
+    context.outgoingLight.rgb.assign(this.shade?rgb.mul(mix(vec3(1),this.shade,.54)):rgb);
+  }
+}
 
 // The DDH channel is a single continuous span at every northing. Intersect
 // the actual reference surface, including its two end caps, once per viewer.
@@ -78,16 +90,30 @@ function makeSeams(table,fill,outline){
 
 // Attach before the first tiles.update, independently of L17 readiness.
 // The ordinary survey rectangle remains enforced by the parent ClippingGroup.
-export function clipPhotoBanks(layer,terrain){
+export function clipPhotoBanks(layer,terrain,wholeSite=false){
   if(!layer.tiles)return;
   const table=bankTable(terrain.water.geometry),{keep,lut}=table;
-  let seams;
+  let seams,preview;
   layer.joinBanks=(fill,outline,visible)=>{
     if(!seams&&visible&&fill&&outline){
       seams=makeSeams(table,fill,outline);
       terrain.land.add(seams);
+      if(wholeSite){
+        // Keep a georeferenced land surface under the incoming fragments. Reuse
+        // the survey mesh and existing imagery, and never bridge the river gap.
+        const mat=new T.MeshBasicNodeMaterial({map:fill,side:T.DoubleSide});
+        mat.maskNode=keep;
+        preview=new T.Mesh(terrain.land.geometry,mat);
+        preview.name='实景加载中的测绘地表';
+        preview.position.y=-2;
+        terrain.land.add(preview);
+      }
     }
     if(seams)seams.visible=visible;
+    if(preview){
+      const {queued,downloading,parsing,refused}=layer.tiles.stats;
+      preview.visible=visible&&!!(queued||downloading||parsing||refused||!layer.tiles.visibleTiles.size);
+    }
   };
   function convert(m){
     if(m.maskNode===keep)return m;
@@ -96,12 +122,15 @@ export function clipPhotoBanks(layer,terrain){
       opacity:m.opacity,alphaTest:m.alphaTest
     });
     dst.maskNode=keep;
+    if(wholeSite)dst.setupLightingModel=()=>new PhotoLighting();
     m.dispose();
     return dst;
   }
   function apply({scene}){
     scene.traverse(o=>{
-      if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);
+      if(!o.isMesh)return;
+      o.receiveShadow=wholeSite;
+      o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);
     });
   }
   layer.tiles.addEventListener('load-model',apply);
@@ -110,6 +139,7 @@ export function clipPhotoBanks(layer,terrain){
   layer.dispose=()=>{
     layer.tiles.removeEventListener('load-model',apply);
     if(seams){seams.removeFromParent();seams.geometry.dispose();seams.material.dispose()}
+    if(preview){preview.removeFromParent();preview.material.dispose()}
     dispose();lut.dispose();
   };
 }

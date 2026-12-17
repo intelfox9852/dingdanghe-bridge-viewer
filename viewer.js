@@ -1,8 +1,8 @@
-import {clipPhotoBanks} from './pilot/photo_banks.js?v=banks3';
-import {addSurroundings} from './pilot/scene_context.js?v=banks3';
+import {clipPhotoBanks} from './pilot/photo_banks.js?v=mist2';
+import {addSurroundings} from './pilot/scene_context.js?v=mist2';
 const inWholeSite=document.documentElement.classList.contains('wholeSite');
-const dayModule=inWholeSite?await import('./pilot/daylight.js?v=house1'):null;
-const {setupGroundPilot}=await import(inWholeSite?'./pilot/whole_view.js?v=house1':'./pilot/village_view.js?v=banks3');
+const dayModule=inWholeSite?await import('./pilot/daylight.js?v=mist2'):null;
+const {setupGroundPilot}=await import(inWholeSite?'./pilot/whole_view.js?v=mist2':'./pilot/village_view.js?v=banks3');
 import {setupKeyboardNavigation} from './keyboard_navigation.js?v=wasd-20261124';
 import {loadModel} from './model_loader.js?v=875bada405be';
 import * as T from 'three';
@@ -52,7 +52,37 @@ const mainList=model.meshes.filter(m=>m.cat==='主桥箱梁'||(/(39|40|41|42)号
 progress('正在读取测绘地形…');const terrain=await loadTerrain(scene,camera);const sections=setupCrossSections(model);const section3D=setupSection3D({model,sections});$('waterEffect').onchange=()=>terrain.setEffect($('waterEffect').value);$('waterOpacity').oninput=()=>{terrain.setOpacity(Number($('waterOpacity').value)/100);$('waterOpacityValue').textContent=$('waterOpacity').value+'%'};
 $('terrainMode').onchange=()=>terrain.setMode($('terrainMode').value);$('water').onchange=()=>terrain.setWater($('water').checked);$('survey').onchange=()=>terrain.setPoints($('survey').checked);$('site').onclick=()=>fit(terrain.bounds);
 let oblique={};
-function startOblique(){import('./oblique.js?v=69512d5c7f2f').then(({setupOblique})=>setupOblique({scene,camera,renderer,terrain})).then(layer=>{clipPhotoBanks(layer,terrain);oblique=layer;if(window.bridge)window.bridge.oblique=layer;window.obliqueReady=true}).catch(e=>{console.error(e);$('status').textContent+=' · 实景暂未载入'})}
+async function startOblique(){
+ try{
+   const {setupOblique}=await import('./oblique.js?v=69512d5c7f2f')
+   const layer=await setupOblique({scene,camera,renderer,terrain})
+   if(inWholeSite&&layer.tiles){
+     // A low, forward-looking view spans many branches. Loading all their parents
+     // and siblings can fill the cache before even one visible tile is admitted.
+     layer.tiles.loadAncestors=false
+     layer.tiles.loadSiblings=false
+     // Let large desktop frames retain their visible set at the selected SSE.
+     // These are eviction ceilings, not preallocations. Keep touch budgets intact.
+     const {tiles}=layer,cache=tiles.lruCache
+     const {maxSize,maxBytesSize}=cache
+     function sizePhoto(){
+       tiles.setResolutionFromRenderer(camera,renderer)
+       const desktop=innerWidth>=950&&!matchMedia('(pointer:coarse)').matches&&
+         !navigator.userAgentData?.mobile&&(navigator.deviceMemory??8)>=8
+       const scale=desktop?T.MathUtils.clamp(renderer.domElement.height/840,1,2.5):1
+       cache.maxSize=Math.ceil(maxSize*scale)
+       cache.maxBytesSize=maxBytesSize*scale
+     }
+     sizePhoto()
+     addEventListener('resize',sizePhoto)
+     addEventListener('pagehide',()=>removeEventListener('resize',sizePhoto),{once:true})
+   }
+   clipPhotoBanks(layer,terrain,inWholeSite)
+   oblique=layer
+   if(window.bridge)window.bridge.oblique=layer
+   window.obliqueReady=true
+ }catch(e){console.error(e);$('status').textContent+=' · 实景暂未载入'}
+}
 function setXray(enabled){xray=enabled;const opacity=Number($('opacity').value)/100;for(const [name,c] of cats){if(fadeCats.has(name)){const m=c.solid.material;m.transparent=xray;m.opacity=xray?opacity:1;m.depthWrite=!xray;m.side=xray?T.FrontSide:T.DoubleSide;m.needsUpdate=true;c.solid.renderOrder=xray?2:0}}$('xray').classList.toggle('active',xray);$('opacityRow').hidden=!xray;$('opacityValue').textContent=$('opacity').value+'%';setMode()}
 $('xray').onclick=()=>setXray(!xray);$('opacity').oninput=()=>setXray(true);
 $('all').onclick=()=>fit(allBounds);$('main').onclick=()=>fit(mainBounds);$('top').onclick=()=>{viewDir.set(0,1,.0001);fit(selected?unitBounds(units.get(selected.unit)):mainBounds)};$('side').onclick=()=>{viewDir.set(0,.05,1);fit(selected?unitBounds(units.get(selected.unit)):mainBounds)};

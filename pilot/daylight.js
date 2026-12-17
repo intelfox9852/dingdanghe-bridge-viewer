@@ -5,12 +5,13 @@ import {cloudNoise,roadFinish} from './road_finish.js?v=day1'
 
 const el=id=>document.getElementById(id)
 const coarse=matchMedia('(pointer:coarse)').matches||innerWidth<800
-function atmosphere(scene,terrain){
+function atmosphere(scene,terrain,fog){
   const mesh=scene.getObjectByName('Water reflection sky')
   const base=mesh.material,m=new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false,fog:false})
   const direction=normalize(positionWorld.sub(cameraPosition))
   const sun=uniform(new T.Vector3()),drift=uniform(0),warm=uniform(0),clock=uniform(0)
-  const haze=mix(color(0xc4deeb),color(0xffc596),warm)
+  // The distant satellite tiles terminate on this same horizon in linear RGB.
+  const haze=uniform(fog.color)
   const zenith=mix(color(0x2968a5),color(0x526794),warm)
   const altitude=direction.y.max(0)
   const uv=direction.xz.div(altitude.add(.16)).mul(.135).add(vec2(drift,drift.mul(.32)))
@@ -22,8 +23,8 @@ function atmosphere(scene,terrain){
   const cone=dot(direction,sun).max(0)
   const halo=cone.pow(13).mul(.22).add(cone.pow(250).mul(.68)).add(cone.pow(7400).mul(5))
   const sky=mix(haze,zenith,altitude.pow(.54))
-  const day=mix(sky,cloudColor,clouds).add(vec3(1,.85,.59).mul(halo))
-  m.colorNode=mix(color(0x172736),day,direction.y.smoothstep(-.21,-.035))
+  const day=mix(sky,cloudColor,clouds).add(vec3(1,.85,.59).mul(halo).mul(altitude.smoothstep(0,.045)))
+  m.colorNode=mix(color(0x172736),day,direction.y.smoothstep(-.24,-.09))
   // Reuse the original planar reflection, shoreline, 1.77 m datum and animated normals.
   const water=terrain.waterEffect.material
   const enabled=uniform(0)
@@ -68,7 +69,8 @@ export function setupDaylight({scene,light,renderer,camera,controls,cats,terrain
   <button id="sunPlay" aria-pressed="false">播放</button></div>
   <input id="sunTime" type="range" min="390" max="1050" step="1" value="930" aria-label="模拟时刻">
   <div class="sunLine"><label><input id="liveSun" type="checkbox" checked>近景实时阴影</label><small id="shadeHint"></small></div>`
-  el('villageOptions').append(controlsPanel)
+  // Both 3D surroundings share the engineering bridge and its sun controls.
+  el('villageOptions').after(controlsPanel)
   const slider=el('sunTime'),live=el('liveSun'),play=el('sunPlay')
   let minute=930,playing=false,last=performance.now(),changed=true
   function animate(on){
@@ -77,7 +79,8 @@ export function setupDaylight({scene,light,renderer,camera,controls,cats,terrain
   play.onclick=()=>{if(minute>=1050)minute=390;animate(!playing)}
   slider.oninput=()=>{animate(false);minute=+slider.value;changed=true}
   el('menu').addEventListener('change',()=>{changed=true})
-  const banks=greenBanks(scene,cats,camera),decor=roadFinish(scene,cats),sky=atmosphere(scene,terrain)
+  const fog=new T.Fog(0xb7d4e6,155,1280)
+  const banks=greenBanks(scene,cats,camera),decor=roadFinish(scene,cats),sky=atmosphere(scene,terrain,fog)
   const hemi=scene.children.find(o=>o.isHemisphereLight)
   const original=light.position.clone()
   const shadow=light.shadow,cam=shadow.camera
@@ -91,28 +94,32 @@ export function setupDaylight({scene,light,renderer,camera,controls,cats,terrain
     c.solid.castShadow=cast.test(name)
     c.solid.receiveShadow=c.solid.castShadow||name==='白色标线'||name==='调平层'
   }
-  const fog=new T.Fog(0xb7d4e6,155,1280)
   const dir=new T.Vector3(),anchor=new T.Vector3(1e5,0,0)
-  let previous=false,extent=0,shadowState=false,previousHidden=0,lastShadow=-1
+  let previous=false,previousVillage=false,extent=0,shadowState=false,previousHidden=0,lastShadow=-1
   const stats={time:minute,updates:0,live:false}
   window.daylight=stats
   function update(now){
     const b=window.bridge,v=window.village
-    const sim=!!v?.root.visible&&b?.mode!=='wire'
+    const photo=v?.mode==='photo'
+    const active=terrain.mode==='3d'&&(photo||v?.mode==='village')&&b?.mode!=='wire'
+    if(controlsPanel.hidden===active)controlsPanel.hidden=!active
+    // Shadow casters change when the reconstructed surroundings appear/disappear,
+    // including when the first village load completes at a stationary camera.
+    if(previousVillage!==v?.root.visible){previousVillage=v?.root.visible;changed=true}
     const xray=el('xray').classList.contains('active')
-    banks(sim&&!xray)
-    decor(sim&&!xray,!!b?.hiddenUnits.size)
+    banks(active&&!xray)
+    decor(active&&!xray,!!b?.hiddenUnits.size)
     const dt=Math.min(.1,(now-last)*.001);last=now
-    if(playing&&sim){minute+=dt*8;if(minute>=1050){minute=1050;animate(false)}}
-    if(!sim&&previous){
+    if(playing&&active){minute+=dt*8;if(minute>=1050){minute=1050;animate(false)}}
+    if(!active&&previous){
       light.position.copy(original);light.target.position.set(0,0,0)
       light.intensity=2.3;light.color.set(0xffffff);hemi.intensity=2.1;hemi.color.set(0xffffff)
       light.castShadow=false;scene.fog=null;sky(false);shadowState=false
       v.live.value=0;stats.live=false
     }
-    if(previous!==sim)changed=true
-    previous=sim
-    if(!sim)return
+    if(previous!==active)changed=true
+    previous=active
+    if(!active)return
     const hour=minute/60,theta=(hour-12)*Math.PI/12
     dir.set(-Math.sin(theta),.9*Math.cos(theta)+.045,.28+.15*Math.cos(theta)).normalize()
     const low=Math.max(0,Math.min(1,(.62-dir.y)/.49))
@@ -134,9 +141,9 @@ export function setupDaylight({scene,light,renderer,camera,controls,cats,terrain
     const r=Math.max(52,Math.ceil(distance/16)*16*1.16)
     if(shadowState!==enabled||previousHidden!==b.hiddenUnits.size)changed=true
     previousHidden=b.hiddenUnits.size
-    const hint=enabled?'近景实时投影':(el('v-shade').checked?'烘焙阴影':'阴影已关')
+    const hint=enabled?'近景实时投影':photo?'实景原有光影':(el('v-shade').checked?'烘焙阴影':'阴影已关')
     if(el('shadeHint').textContent!==hint)el('shadeHint').textContent=hint
-    v.live.value=+enabled;shadowState=enabled;stats.live=enabled;light.castShadow=enabled
+    v.live.value=+(enabled&&!photo);shadowState=enabled;stats.live=enabled;light.castShadow=enabled
     if(!enabled||changed||anchor.distanceTo(controls.target)>r*.12||extent!==r||Math.abs(lastShadow-minute)>.75){
       anchor.copy(controls.target);extent=r
       light.target.position.copy(anchor)

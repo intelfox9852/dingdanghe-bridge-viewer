@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {attribute,texture,vec2,vec3,vec4,mix,uniform,positionWorld,smoothstep,min,max,output} from 'three/tsl';
+import {attribute,texture,vec2,vec3,vec4,mix,uniform,positionWorld,smoothstep,min,max} from 'three/tsl';
 
 const path='./pilot/context17/';
 const revision='l17d';
@@ -154,10 +154,10 @@ function createMatching(sim,coverage,info){
      const m=o.material;
      if(!o.isMesh||!m?.colorNode||treated.has(m))return;
      treated.add(m);
-     // Fade after lighting to keep short furrow end faces from producing
-     // a dotted line at the survey boundary. Preserve feature highlights.
-     const share=band.mul(layer==='road' ? .86 : .98);
-     m.outputNode=vec4(mix(output.rgb,satellite,share),output.a);
+     // Blend the lit diffuse term before Three applies the same atmospheric fog as
+     // the satellite ring. Mixing raw imagery into output would bypass the fog.
+     m.backdropNode=satellite;
+     m.backdropAlphaNode=band.mul(layer==='road' ? .86 : 1);
      m.needsUpdate=true;
    });
  }

@@ -20,3 +20,9 @@ GitHub Pages 静态查看器：WebGPU 优先，保留 WebGL2 回退。12 联、4
 [西端边坡](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&view=slope) · [东端边坡](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&view=eastbank) · [民房立面](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&view=facade)
 
 全域三维仿真模式显示草皮边坡、路侧护栏、分枝树木和民房近景。可拖动模拟日照，在同一视角切换到倾斜摄影。坡面植被、建筑细节和光照为仿真示意，工程构件及测绘地形保持原有数据。
+
+## 实景与仿真中的桥梁
+
+[实景斜望主桥](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&scene=photo&view=vista) · [实景桥面行车](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&scene=photo&view=drive) · [低空顺桥](https://intelfox9852.github.io/dingdanghe-bridge-viewer/?area=all&view=horizon)
+
+用右上角按钮切换场景可保留视角和模拟时刻。两种场景共用沥青桥面、标线、路基护栏、防眩板、草皮边坡和水面。开启近景实时阴影后，桥梁可投影到实景地面，周边地物保留拍摄时的光影。低空顺桥视角下，地表和 L17 卫片在混合后统一计算远景雾。

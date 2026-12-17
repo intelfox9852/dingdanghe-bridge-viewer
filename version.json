@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-16",
-  "revision": "301fd2efc25e",
+  "date": "2026-12-17",
+  "revision": "1c4219403337",
   "sourceModelSHA256": "561029c510a452420ffa056fad2549d6c7ed5a25ab7da9def4ad2faf20548deb",
   "components": 11458,
   "modelRevision": "unchanged-20261110-with-external-ls3d",
@@ -29,7 +29,7 @@
     },
     "index.html": {
       "bytes": 8764,
-      "sha256": "a1283d81a01d6aacf46a3c8c01597c8e19f38c68c6584910795081bced9eb5c1"
+      "sha256": "8f4b7718a71876a7a1131c208b969112d208d5e563bc057c9b5e445ee2418d6a"
     },
     "model_loader.js": {
       "bytes": 782,
@@ -2108,8 +2108,8 @@
       "sha256": "3a870fdbb7e419aa55af3c0107434d82b5efe17e6c31c03a1a440be4f5cc0581"
     },
     "README.md": {
-      "bytes": 2410,
-      "sha256": "cabac1bc4315d7391b68efc2a88f63d6991d64a2db63efc6ab6afa42feacc24c"
+      "bytes": 3106,
+      "sha256": "631311333505ac28650499a674cf285bdf48a3738cebdd2a64c4533500bd9837"
     },
     "runtime/561029c510a45242-v2.part-00.bin.gz": {
       "bytes": 25165824,
@@ -2204,8 +2204,8 @@
       "sha256": "eafead3154ec06093f3108bddceab360f048a6fcebd7c085d5aae0ab5404bd25"
     },
     "viewer.js": {
-      "bytes": 21449,
-      "sha256": "8596bef2a379ea785cd5380dde7963ef91c47e3d9ab9e9e18e773aaa7077b1cd"
+      "bytes": 22589,
+      "sha256": "6febdbab2ae957eb48e835430f7d10466feb08c0894180e6f402ec509ee98dc8"
     },
     "一般构造核查报告.md": {
       "bytes": 10349,
@@ -2244,20 +2244,20 @@
       "sha256": "2f9348bbec725caa3aef732ee4cf75498853c1633039f2b7cc0c54fb2970841b"
     },
     "pilot/scene_context.js": {
-      "bytes": 3554,
-      "sha256": "8f6e7f6ec97c60c6b4683abc1694460b1d432faec8ec225af015ed18a7b25118"
+      "bytes": 3553,
+      "sha256": "8e920681dc8e7f6e668d11b5e25509762814a7db52267b0ca124ba40da270845"
     },
     "pilot/satellite17.js": {
-      "bytes": 10104,
-      "sha256": "e35735bb7079300930a24afcc3a475081a55c434152058510c97b4a04dfc1c45"
+      "bytes": 10084,
+      "sha256": "dd489a99859c973a7b774ba5b9a40f044f54963a5186e6f7680d418e07b02c1c"
     },
     "pilot/photo_banks.js": {
-      "bytes": 4649,
-      "sha256": "64b8a8d3cc8a47e8f8575c0ac3fc5037545341820e9b627b8e6fc54f8608911c"
+      "bytes": 5988,
+      "sha256": "7cf7edc247a24439b9db3baa10a482dec53f43d2d69591c0b3ac72b862eb692e"
     },
     "pilot/whole_view.js": {
-      "bytes": 17731,
-      "sha256": "d8c30e011d2f2e9b3cc5bb1663a2d4ea08031953a6fd35d69f51fcce170ec611"
+      "bytes": 17871,
+      "sha256": "62aaea629848ab512ffac3280ed9d0465e4b17b01611a6587695d2a2290339b1"
     },
     "pilot/village_view.js": {
       "bytes": 9719,
@@ -2836,8 +2836,8 @@
       "sha256": "51a93a6ad419416fa8f98c331026f64be7a0d88d0aa15f4a403b66208d237a3a"
     },
     "pilot/daylight.js": {
-      "bytes": 8428,
-      "sha256": "0bc52c0341632efe4213ff38c835a5186e072b19f9cd9f5b30d66a9e3d2979f5"
+      "bytes": 9065,
+      "sha256": "5fa87538bd9cb095c124f3e0ef77b60fe88b8c5fa02a4e3137fce099f5fcca9a"
     },
     "pilot/embankment.js": {
       "bytes": 6330,
